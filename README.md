@@ -37,13 +37,14 @@ Option                           Description
 ## Projects without a server jar
 
 Forge, NeoForge and Quilt do not publish a ready to use server jar. Their installer is downloaded into the
-working directory and run in the directory of the output file, so the libraries, the run scripts and the
-Minecraft server jar are generated next to the output file.
+working directory and run there, so the libraries, the run scripts and the Minecraft server jar are generated
+in the working directory. The output file can be in a different directory, it is written afterwards.
 
-The output file is a copy of the generated server jar when the version has one. When it has none
-(Forge 1.17 - 1.20.2 and NeoForge), the output file is a small launcher jar with the same interface: it runs
-the generated `run.sh` or `run.bat` with the JVM that started it, so `java -jar server.jar` works for every
-project in both cases. Configure the JVM arguments of those servers in `user_jvm_args.txt`.
+The output file is a copy of the generated server jar when the version has one, so the files of the working
+directory have to stay next to it. When the version has none (Forge 1.17 - 1.20.2 and NeoForge), the output
+file is a small launcher jar that runs the generated `run.sh` or `run.bat` in the working directory, which
+means it also works from another directory. `java -jar server.jar` starts the server in both cases, configure
+the JVM arguments of those servers in `user_jvm_args.txt`.
 
 | Project  | Minecraft version | Output file                                     |
 |----------|------------------|-------------------------------------------------|

@@ -25,9 +25,9 @@ import java.util.Properties;
 
 /**
  * Quilt has no server jar in its meta, the official way is the Quilt installer.
- * The installer is downloaded to the working directory and run in the directory of the output file.
- * It generates {@code quilt-server-launch.jar}, a small launcher that needs the vanilla server jar
- * next to it. The launcher is copied to the output file and the vanilla jar is stored as
+ * The installer is downloaded to the working directory and run there. It generates
+ * {@code quilt-server-launch.jar}, a small launcher that needs the vanilla server jar next to it.
+ * That launcher is copied to the output file and the vanilla jar is stored as
  * {@code minecraft_server.jar} to keep {@code server.jar} as the entry point.
  */
 public class QuiltUpdater implements Updater, SimpleChecksum {
@@ -154,8 +154,7 @@ public class QuiltUpdater implements Updater, SimpleChecksum {
 
     @Override
     public boolean update(File file) throws Exception {
-        // the installer generates the whole server, so it belongs next to the output file
-        File serverDirectory = file.getAbsoluteFile().getParentFile();
+        File serverDirectory = updateBuilder.workingDirectory();
         File vanilla = new File(serverDirectory, "server.jar");
         // the previous launcher must not be mistaken for the vanilla server by the installer
         Files.deleteIfExists(vanilla.toPath());
@@ -177,6 +176,10 @@ public class QuiltUpdater implements Updater, SimpleChecksum {
         }
         Files.move(vanilla.toPath(), new File(serverDirectory, VANILLA_JAR).toPath(), StandardCopyOption.REPLACE_EXISTING);
         if (!launcher.getCanonicalFile().equals(file.getCanonicalFile())) {
+            debug("Copying " + launcher.getName() + " to " + file.getName());
+            if (!serverDirectory.getCanonicalFile().equals(file.getCanonicalFile().getParentFile())) {
+                debug("The copied jar needs the files of " + serverDirectory + " next to it");
+            }
             Files.copy(launcher.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING);
         }
         setVanillaJar(serverDirectory);

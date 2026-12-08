@@ -23,14 +23,15 @@ import java.util.jar.Manifest;
  * Shared logic of the loaders that are installed by running an installer jar
  * instead of downloading a ready to use server jar (Forge and NeoForge).
  * <p>
- * The installer is downloaded to the working directory and run with {@code --installServer} in the
- * directory of the output file, which downloads the Minecraft server, the libraries and generates the
- * run scripts. The entry point of the generated server depends on the version:
+ * The installer is downloaded to the working directory and run with {@code --installServer} there,
+ * which downloads the Minecraft server, the libraries and generates the run scripts.
+ * The entry point of the generated server depends on the version:
  * <ul>
  * <li>A jar next to the output file (both loaders 1.5.2 - 1.16.5, Forge 1.20.3+), which is copied
  * to the output file and started with {@code java -jar}</li>
  * <li>Only run scripts and the libraries (Forge 1.17 - 1.20.2, NeoForge), where the output file
- * becomes a small launcher jar that starts the generated run script, see {@link ScriptLauncher}</li>
+ * becomes a small launcher jar that starts the run script of the working directory,
+ * see {@link ScriptLauncher}</li>
  * </ul>
  */
 public abstract class ForgeLikeUpdater implements Updater, SimpleChecksum {
@@ -130,8 +131,7 @@ public abstract class ForgeLikeUpdater implements Updater, SimpleChecksum {
 
     @Override
     public boolean update(File file) throws Exception {
-        // the installer generates the whole server, so it belongs next to the output file
-        File serverDirectory = file.getAbsoluteFile().getParentFile();
+        File serverDirectory = updateBuilder.workingDirectory();
         File installer = downloadInstaller();
         try {
             if (!runInstaller(installer, serverDirectory)) {
@@ -149,11 +149,14 @@ public abstract class ForgeLikeUpdater implements Updater, SimpleChecksum {
                 return false;
             }
             debug("There is no server jar for " + version + ", writing a launcher jar for the run script");
-            writeLauncherJar(file);
+            writeLauncherJar(serverDirectory, file);
             return true;
         }
         if (!serverJar.getCanonicalFile().equals(file.getCanonicalFile())) {
             updateBuilder.debug("Copying " + serverJar.getName() + " to " + file.getName());
+            if (!serverDirectory.getCanonicalFile().equals(file.getCanonicalFile().getParentFile())) {
+                debug("The copied jar needs the files of " + serverDirectory + " next to it");
+            }
             Files.copy(serverJar.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING);
         }
         return true;
@@ -163,11 +166,12 @@ public abstract class ForgeLikeUpdater implements Updater, SimpleChecksum {
      * Write a jar that starts the run script of the server, so that {@code java -jar server.jar} works
      * for the loaders that generate no server jar
      */
-    private void writeLauncherJar(File file) throws IOException {
+    private void writeLauncherJar(File serverDirectory, File file) throws IOException {
         try (JarOutputStream jarOutputStream = new JarOutputStream(Files.newOutputStream(file.toPath()))) {
             Manifest manifest = new Manifest();
             manifest.getMainAttributes().put(Attributes.Name.MANIFEST_VERSION, "1.0");
             manifest.getMainAttributes().put(Attributes.Name.MAIN_CLASS, ScriptLauncher.class.getName());
+            manifest.getMainAttributes().putValue(ScriptLauncher.SERVER_DIRECTORY, serverDirectory.getAbsolutePath());
             jarOutputStream.putNextEntry(new JarEntry("META-INF/MANIFEST.MF"));
             manifest.write(jarOutputStream);
             jarOutputStream.closeEntry();

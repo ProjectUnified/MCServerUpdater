@@ -6,22 +6,37 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.jar.JarFile;
 
 /**
  * Entry point of the jar that {@link io.github.projectunified.mcserverupdater.updater.ForgeLikeUpdater}
  * writes when the loader generates no server jar of its own.
  * <p>
- * It starts the run script of the server in the directory of this jar and forwards the console and
- * the exit code. This class is copied into that jar, so it must stay compatible with the Java version
- * of the server.
+ * It starts the run script of the server and forwards the console and the exit code. The server
+ * directory is read from the {@value #SERVER_DIRECTORY} attribute of the manifest, because the jar
+ * is not necessarily generated in the directory of the server. This class is copied into that jar,
+ * so it must stay compatible with the Java version of the server.
  */
 public final class ScriptLauncher {
+    /**
+     * The manifest attribute that holds the absolute path of the server directory
+     */
+    public static final String SERVER_DIRECTORY = "Server-Directory";
+
     private ScriptLauncher() {
         // EMPTY
     }
 
     public static void main(String[] args) throws Exception {
-        File directory = new File(ScriptLauncher.class.getProtectionDomain().getCodeSource().getLocation().toURI()).getParentFile();
+        File jar = new File(ScriptLauncher.class.getProtectionDomain().getCodeSource().getLocation().toURI());
+        File directory = jar.getParentFile();
+        try (JarFile jarFile = new JarFile(jar)) {
+            String serverDirectory = jarFile.getManifest().getMainAttributes().getValue(SERVER_DIRECTORY);
+            if (serverDirectory != null && !serverDirectory.isEmpty()) {
+                directory = new File(serverDirectory);
+            }
+        }
+
         boolean windows = System.getProperty("os.name").toLowerCase(Locale.ROOT).contains("win");
         String script = windows ? "run.bat" : "run.sh";
         if (!new File(directory, script).isFile()) {
