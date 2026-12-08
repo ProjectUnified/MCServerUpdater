@@ -31,6 +31,26 @@ Option                           Description
     * `java -jar MCServerUpdater.jar --project paper --output server.jar`
 * Download the latest build of Paper 1.17.1
     * `java -jar MCServerUpdater.jar --project paper --version 1.17.1`
+* Download the latest Forge for Minecraft 1.20.1
+    * `java -jar MCServerUpdater.jar --project forge --version 1.20.1`
+
+## Projects without a server jar
+
+Forge, NeoForge and Quilt do not publish a ready to use server jar. Their installer is downloaded into the
+working directory and run in the directory of the output file, so the libraries, the run scripts and the
+Minecraft server jar are generated next to the output file.
+
+The output file is a copy of the generated server jar when the version has one. Start the server with
+`java -jar server.jar` in that case. Otherwise the output file stays empty and the generated run script has to
+be used as the start command.
+
+| Project  | Minecraft version | Start command                                      |
+|----------|------------------|----------------------------------------------------|
+| Forge    | 1.5.2 - 1.16.5   | `java -jar server.jar`                             |
+| Forge    | 1.17 - 1.20.2    | `./run.sh` or `run.bat` (no server jar exists)      |
+| Forge    | 1.20.3 and newer | `java -jar server.jar`                             |
+| NeoForge | 1.20.1 and newer | `./run.sh` or `run.bat` (no server jar exists)      |
+| Quilt    | any              | `java -jar server.jar`                             |
 
 ## Use this in your projects
 
@@ -81,6 +101,6 @@ class Main {
 
 ## Additional System Properties
 
-| Name                             | Description                                                          | Default |
-|----------------------------------|----------------------------------------------------------------------|---------|
-| `MCServerUpdater.javaExecutable` | The Java executable to run external processes (Spigot Updater, etc.) | `java`  |
+| Name                             | Description                                                              | Default |
+|----------------------------------|--------------------------------------------------------------------------|---------|
+| `MCServerUpdater.javaExecutable` | The Java executable to run external processes (Spigot, Forge, NeoForge, Quilt installers) | `java`  |

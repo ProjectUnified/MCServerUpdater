@@ -32,10 +32,13 @@ public final class UpdateBuilder {
         registerUpdater(PurpurUpdater::new, "purpur", "purpurmc");
         registerUpdater(BungeeCordUpdater::new, "bungeecord", "bungee");
         registerUpdater(SpigotUpdater::new, "spigot", "spigotmc");
+        registerUpdater(ForgeUpdater::new, "forge", "minecraftforge");
+        registerUpdater(NeoForgeUpdater::new, "neoforge", "neoforged");
         registerUpdater(PatinaUpdater::new, "patina", "patinamc");
         registerUpdater(PufferfishUpdater::new, "pufferfish");
         registerUpdater(versionQuery -> new FabricUpdater(versionQuery, true), "fabricmc", "fabric");
         registerUpdater(versionQuery -> new FabricUpdater(versionQuery, false), "fabricmc-dev", "fabric-dev");
+        registerUpdater(QuiltUpdater::new, "quilt", "quiltmc");
         for (SpongeUpdater.Type type : SpongeUpdater.Type.values()) {
             registerUpdater(versionQuery -> new SpongeUpdater(versionQuery, type, false), type.getName());
             registerUpdater(versionQuery -> new SpongeUpdater(versionQuery, type, true), type.getName() + "-recommended");
