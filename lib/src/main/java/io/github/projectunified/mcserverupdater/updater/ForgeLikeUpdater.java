@@ -5,6 +5,7 @@ import io.github.projectunified.mcserverupdater.api.Checksum;
 import io.github.projectunified.mcserverupdater.api.DebugConsumer;
 import io.github.projectunified.mcserverupdater.api.Updater;
 import io.github.projectunified.mcserverupdater.api.checksum.SimpleChecksum;
+import io.github.projectunified.mcserverupdater.launcher.ScriptLauncher;
 import io.github.projectunified.mcserverupdater.util.WebUtils;
 
 import java.io.File;
@@ -13,6 +14,10 @@ import java.io.InputStream;
 import java.net.URLConnection;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
+import java.util.jar.Attributes;
+import java.util.jar.JarEntry;
+import java.util.jar.JarOutputStream;
+import java.util.jar.Manifest;
 
 /**
  * Shared logic of the loaders that are installed by running an installer jar
@@ -24,8 +29,8 @@ import java.nio.file.StandardCopyOption;
  * <ul>
  * <li>A jar next to the output file (both loaders 1.5.2 - 1.16.5, Forge 1.20.3+), which is copied
  * to the output file and started with {@code java -jar}</li>
- * <li>Only run scripts and the libraries (Forge 1.17 - 1.20.2, NeoForge), which are started with
- * {@code run.sh} or {@code run.bat} since there is no jar that can be started on its own</li>
+ * <li>Only run scripts and the libraries (Forge 1.17 - 1.20.2, NeoForge), where the output file
+ * becomes a small launcher jar that starts the generated run script, see {@link ScriptLauncher}</li>
  * </ul>
  */
 public abstract class ForgeLikeUpdater implements Updater, SimpleChecksum {
@@ -139,8 +144,12 @@ public abstract class ForgeLikeUpdater implements Updater, SimpleChecksum {
         }
         File serverJar = getServerJar(serverDirectory);
         if (serverJar == null) {
-            // the up-to-date check of UpdateBuilder relies on the output file existing
-            debug("There is no server jar for " + version + ", use run.sh or run.bat to start the server");
+            if (!new File(serverDirectory, "run.sh").isFile() && !new File(serverDirectory, "run.bat").isFile()) {
+                debug("The installer generated neither a server jar nor a run script for " + version);
+                return false;
+            }
+            debug("There is no server jar for " + version + ", writing a launcher jar for the run script");
+            writeLauncherJar(file);
             return true;
         }
         if (!serverJar.getCanonicalFile().equals(file.getCanonicalFile())) {
@@ -148,6 +157,31 @@ public abstract class ForgeLikeUpdater implements Updater, SimpleChecksum {
             Files.copy(serverJar.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING);
         }
         return true;
+    }
+
+    /**
+     * Write a jar that starts the run script of the server, so that {@code java -jar server.jar} works
+     * for the loaders that generate no server jar
+     */
+    private void writeLauncherJar(File file) throws IOException {
+        try (JarOutputStream jarOutputStream = new JarOutputStream(Files.newOutputStream(file.toPath()))) {
+            Manifest manifest = new Manifest();
+            manifest.getMainAttributes().put(Attributes.Name.MANIFEST_VERSION, "1.0");
+            manifest.getMainAttributes().put(Attributes.Name.MAIN_CLASS, ScriptLauncher.class.getName());
+            jarOutputStream.putNextEntry(new JarEntry("META-INF/MANIFEST.MF"));
+            manifest.write(jarOutputStream);
+            jarOutputStream.closeEntry();
+
+            jarOutputStream.putNextEntry(new JarEntry(ScriptLauncher.class.getName().replace('.', '/') + ".class"));
+            try (InputStream inputStream = ScriptLauncher.class.getResourceAsStream("ScriptLauncher.class")) {
+                byte[] buffer = new byte[1024];
+                int length;
+                while ((length = inputStream.read(buffer)) != -1) {
+                    jarOutputStream.write(buffer, 0, length);
+                }
+            }
+            jarOutputStream.closeEntry();
+        }
     }
 
     @Override

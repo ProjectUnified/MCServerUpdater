@@ -40,17 +40,18 @@ Forge, NeoForge and Quilt do not publish a ready to use server jar. Their instal
 working directory and run in the directory of the output file, so the libraries, the run scripts and the
 Minecraft server jar are generated next to the output file.
 
-The output file is a copy of the generated server jar when the version has one. Start the server with
-`java -jar server.jar` in that case. Otherwise the output file stays empty and the generated run script has to
-be used as the start command.
+The output file is a copy of the generated server jar when the version has one. When it has none
+(Forge 1.17 - 1.20.2 and NeoForge), the output file is a small launcher jar with the same interface: it runs
+the generated `run.sh` or `run.bat` with the JVM that started it, so `java -jar server.jar` works for every
+project in both cases. Configure the JVM arguments of those servers in `user_jvm_args.txt`.
 
-| Project  | Minecraft version | Start command                                      |
-|----------|------------------|----------------------------------------------------|
-| Forge    | 1.5.2 - 1.16.5   | `java -jar server.jar`                             |
-| Forge    | 1.17 - 1.20.2    | `./run.sh` or `run.bat` (no server jar exists)      |
-| Forge    | 1.20.3 and newer | `java -jar server.jar`                             |
-| NeoForge | 1.20.1 and newer | `./run.sh` or `run.bat` (no server jar exists)      |
-| Quilt    | any              | `java -jar server.jar`                             |
+| Project  | Minecraft version | Output file                                     |
+|----------|------------------|-------------------------------------------------|
+| Forge    | 1.5.2 - 1.16.5   | the generated Forge jar                         |
+| Forge    | 1.17 - 1.20.2    | a launcher jar for the generated `run.sh`        |
+| Forge    | 1.20.3 and newer | the generated Forge shim jar                    |
+| NeoForge | 1.20.1 and newer | a launcher jar for the generated `run.sh`        |
+| Quilt    | any              | the generated Quilt server launcher             |
 
 ## Use this in your projects
 
