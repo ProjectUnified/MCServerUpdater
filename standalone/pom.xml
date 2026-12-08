@@ -5,7 +5,7 @@
     <parent>
         <artifactId>mc-server-updater</artifactId>
         <groupId>io.github.projectunified</groupId>
-        <version>4.2.0</version>
+        <version>4.2.1</version>
     </parent>
     <modelVersion>4.0.0</modelVersion>
 
